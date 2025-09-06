@@ -1,166 +1,319 @@
 'use client';
 
+import React from 'react';
 import { motion } from 'motion/react';
-import { useAuth } from '@/contexts/AuthContext';
+import SimpleLayout from '@/components/layout/SimpleLayout';
+import { useFinanceStore } from '@/store/finance-store';
+import { formatCurrency, formatPercent } from '@/utils/formatters';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { 
+  TrendingUp, 
+  TrendingDown, 
+  DollarSign, 
+  AlertCircle,
+  Target,
+  Plus,
+  Eye,
+  Calendar
+} from 'lucide-react';
 
 export default function DashboardPage() {
-  const { user } = useAuth();
+  const { 
+    competenciaAtiva, 
+    resumoAtivo, 
+    dashboardData,
+    metas 
+  } = useFinanceStore();
+
+  if (!competenciaAtiva) {
+    return (
+      <SimpleLayout>
+        <div className="flex items-center justify-center min-h-[400px]">
+          <div className="text-center">
+            <Calendar className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
+            <h3 className="text-lg font-medium mb-2">Nenhuma competência encontrada</h3>
+            <p className="text-muted-foreground mb-4">
+              Crie sua primeira competência para começar a usar o WaveFin
+            </p>
+            <Button>
+              <Plus className="h-4 w-4 mr-2" />
+              Nova Competência
+            </Button>
+          </div>
+        </div>
+      </SimpleLayout>
+    );
+  }
 
   const stats = [
     {
-      name: 'Bem-vindo',
-      value: user?.name || 'Usuário',
-      icon: '👋',
-      description: 'Painel de controle',
+      name: 'Total Receitas',
+      value: resumoAtivo?.totalReceitas || 0,
+      formattedValue: formatCurrency(resumoAtivo?.totalReceitas || 0),
+      icon: TrendingUp,
+      color: 'text-status-positive',
+      bgColor: 'bg-status-positive/10',
+      description: `${resumoAtivo?.receitasRecebidas || 0} recebidas`,
     },
     {
-      name: 'Tipo de conta',
-      value: user?.role === 'admin' ? 'Administrador' : 'Usuário',
-      icon: user?.role === 'admin' ? '👑' : '👤',
-      description: 'Nível de acesso',
+      name: 'Total Despesas', 
+      value: resumoAtivo?.totalDespesas || 0,
+      formattedValue: formatCurrency(resumoAtivo?.totalDespesas || 0),
+      icon: TrendingDown,
+      color: 'text-status-negative',
+      bgColor: 'bg-status-negative/10',
+      description: `${resumoAtivo?.despesasPagas || 0} pagas`,
     },
     {
-      name: 'Status',
-      value: 'Ativo',
-      icon: '✅',
-      description: 'Conta verificada',
+      name: 'Saldo do Mês',
+      value: resumoAtivo?.saldoMes || 0,
+      formattedValue: formatCurrency(resumoAtivo?.saldoMes || 0),
+      icon: DollarSign,
+      color: (resumoAtivo?.saldoMes || 0) >= 0 ? 'text-status-positive' : 'text-status-negative',
+      bgColor: (resumoAtivo?.saldoMes || 0) >= 0 ? 'bg-status-positive/10' : 'bg-status-negative/10',
+      description: 'Receitas - Despesas',
     },
     {
-      name: 'Último acesso',
-      value: 'Agora',
-      icon: '🕒',
-      description: 'Sessão atual',
-    },
-  ];
-
-  const quickActions = [
-    {
-      name: 'Gerenciar Usuários',
-      description: 'Visualizar, criar e editar usuários do sistema',
-      href: '/dashboard/users',
-      icon: '👥',
-      color: 'bg-blue-500',
-    },
-    {
-      name: 'Alterar Senha',
-      description: 'Redefinir sua senha de acesso',
-      href: '/dashboard/profile',
-      icon: '🔒',
-      color: 'bg-green-500',
+      name: 'Pendências',
+      value: resumoAtivo?.totalPendencias || 0,
+      formattedValue: (resumoAtivo?.totalPendencias || 0).toString(),
+      icon: AlertCircle,
+      color: (resumoAtivo?.totalPendencias || 0) > 0 ? 'text-status-pending' : 'text-status-neutral',
+      bgColor: (resumoAtivo?.totalPendencias || 0) > 0 ? 'bg-status-pending/10' : 'bg-status-neutral/10',
+      description: 'Itens a resolver',
     },
   ];
 
   return (
-    <div className="space-y-6">
-      {/* Header */}
-      <motion.div
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.5 }}
-      >
-        <h1 className="text-3xl font-bold text-gray-900 dark:text-white">
-          Dashboard
-        </h1>
-        <p className="mt-2 text-gray-600 dark:text-gray-400">
-          Bem-vindo ao Fluxo Finance, {user?.name}!
-        </p>
-      </motion.div>
+    <SimpleLayout>
+      <div className="container-responsive py-6">
+        <div className="space-y-6">
+        {/* Header */}
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.5 }}
+        >
+          <h1 className="text-2xl font-bold">Dashboard</h1>
+          <p className="text-muted-foreground mt-1">
+            Visão geral das suas finanças
+          </p>
+        </motion.div>
 
-      {/* Stats */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-        {stats.map((stat, index) => (
-          <motion.div
-            key={stat.name}
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.5, delay: index * 0.1 }}
-            className="bg-white dark:bg-gray-800 overflow-hidden shadow-lg rounded-lg"
-          >
-            <div className="p-6">
-              <div className="flex items-center">
-                <div className="flex-shrink-0">
-                  <span className="text-2xl">{stat.icon}</span>
-                </div>
-                <div className="ml-4 w-0 flex-1">
-                  <div className="text-sm font-medium text-gray-500 dark:text-gray-400 truncate">
-                    {stat.name}
-                  </div>
-                  <div className="text-lg font-semibold text-gray-900 dark:text-white">
-                    {stat.value}
-                  </div>
-                  <p className="text-xs text-gray-400 dark:text-gray-500 mt-1">
-                    {stat.description}
-                  </p>
-                </div>
-              </div>
-            </div>
-          </motion.div>
-        ))}
-      </div>
-
-      {/* Quick Actions */}
-      <motion.div
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.5, delay: 0.6 }}
-        className="bg-white dark:bg-gray-800 shadow-lg rounded-lg p-6"
-      >
-        <h2 className="text-lg font-semibold text-gray-900 dark:text-white mb-6">
-          Ações Rápidas
-        </h2>
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          {quickActions.map((action) => (
-            <motion.a
-              key={action.name}
-              href={action.href}
-              whileHover={{ scale: 1.02, y: -2 }}
-              whileTap={{ scale: 0.98 }}
-              className="block p-6 border-2 border-gray-200 dark:border-gray-700 rounded-lg hover:border-blue-300 dark:hover:border-blue-600 transition-colors"
+        {/* Stats Grid */}
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+          {stats.map((stat, index) => (
+            <motion.div
+              key={stat.name}
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.5, delay: index * 0.1 }}
             >
-              <div className="flex items-center space-x-4">
-                <div className={`w-12 h-12 ${action.color} rounded-lg flex items-center justify-center`}>
-                  <span className="text-white text-xl">{action.icon}</span>
-                </div>
-                <div className="flex-1">
-                  <h3 className="text-lg font-semibold text-gray-900 dark:text-white">
-                    {action.name}
-                  </h3>
-                  <p className="text-sm text-gray-600 dark:text-gray-400 mt-1">
-                    {action.description}
-                  </p>
-                </div>
-                <svg className="w-5 h-5 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
-                </svg>
-              </div>
-            </motion.a>
+              <Card className="card-hover">
+                <CardContent className="p-6">
+                  <div className="flex items-center justify-between">
+                    <div className="flex-1">
+                      <p className="text-sm font-medium text-muted-foreground">
+                        {stat.name}
+                      </p>
+                      <p className="text-2xl font-bold mt-1">
+                        {stat.formattedValue}
+                      </p>
+                      <p className="text-xs text-muted-foreground mt-1">
+                        {stat.description}
+                      </p>
+                    </div>
+                    <div className={`p-3 rounded-lg ${stat.bgColor}`}>
+                      <stat.icon className={`h-5 w-5 ${stat.color}`} />
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+            </motion.div>
           ))}
         </div>
-      </motion.div>
 
-      {/* System Info */}
-      <motion.div
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.5, delay: 0.8 }}
-        className="bg-gradient-to-r from-blue-500 to-purple-600 shadow-lg rounded-lg p-6 text-white"
-      >
-        <h2 className="text-lg font-semibold mb-4">Sistema</h2>
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <div>
-            <h3 className="text-sm opacity-75">Versão</h3>
-            <p className="text-lg font-semibold">1.0.0</p>
-          </div>
-          <div>
-            <h3 className="text-sm opacity-75">Ambiente</h3>
-            <p className="text-lg font-semibold">Desenvolvimento</p>
-          </div>
-          <div>
-            <h3 className="text-sm opacity-75">Uptime</h3>
-            <p className="text-lg font-semibold">Ativo</p>
-          </div>
+        {/* Pending Items Alert */}
+        {resumoAtivo && resumoAtivo.totalPendencias > 0 && (
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.5, delay: 0.5 }}
+          >
+            <Card className="border-warning bg-warning/5">
+              <CardContent className="p-6">
+                <div className="flex items-center">
+                  <AlertCircle className="h-5 w-5 text-warning mr-3" />
+                  <div className="flex-1">
+                    <h3 className="font-medium">Atenção: Você tem pendências</h3>
+                    <p className="text-sm text-muted-foreground mt-1">
+                      {resumoAtivo.pendenciasReceitas > 0 && 
+                        `${resumoAtivo.pendenciasReceitas} receita(s) pendente(s)`
+                      }
+                      {resumoAtivo.pendenciasReceitas > 0 && resumoAtivo.pendenciasDespesas > 0 && ' • '}
+                      {resumoAtivo.pendenciasDespesas > 0 && 
+                        `${resumoAtivo.pendenciasDespesas} despesa(s) pendente(s)`
+                      }
+                    </p>
+                  </div>
+                  <Button variant="outline" size="sm">
+                    <Eye className="h-4 w-4 mr-2" />
+                    Ver Detalhes
+                  </Button>
+                </div>
+              </CardContent>
+            </Card>
+          </motion.div>
+        )}
+
+        {/* Main Content Grid */}
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          {/* Categories Overview */}
+          <motion.div
+            initial={{ opacity: 0, x: -20 }}
+            animate={{ opacity: 1, x: 0 }}
+            transition={{ duration: 0.5, delay: 0.6 }}
+          >
+            <Card>
+              <CardHeader>
+                <CardTitle>Receitas por Categoria</CardTitle>
+              </CardHeader>
+              <CardContent>
+                {dashboardData?.receitasPorCategoria.length ? (
+                  <div className="space-y-3">
+                    {dashboardData.receitasPorCategoria.slice(0, 5).map((item) => (
+                      <div key={item.categoria} className="flex items-center justify-between">
+                        <span className="text-sm text-muted-foreground">{item.categoria}</span>
+                        <span className="font-medium">{formatCurrency(item.valor)}</span>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="text-sm text-muted-foreground text-center py-4">
+                    Nenhuma receita recebida este mês
+                  </p>
+                )}
+              </CardContent>
+            </Card>
+          </motion.div>
+
+          {/* Expenses Overview */}
+          <motion.div
+            initial={{ opacity: 0, x: 20 }}
+            animate={{ opacity: 1, x: 0 }}
+            transition={{ duration: 0.5, delay: 0.7 }}
+          >
+            <Card>
+              <CardHeader>
+                <CardTitle>Despesas por Categoria</CardTitle>
+              </CardHeader>
+              <CardContent>
+                {dashboardData?.despesasPorCategoria.length ? (
+                  <div className="space-y-3">
+                    {dashboardData.despesasPorCategoria.slice(0, 5).map((item) => (
+                      <div key={item.categoria} className="flex items-center justify-between">
+                        <span className="text-sm text-muted-foreground">{item.categoria}</span>
+                        <span className="font-medium">{formatCurrency(item.valor)}</span>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="text-sm text-muted-foreground text-center py-4">
+                    Nenhuma despesa paga este mês
+                  </p>
+                )}
+              </CardContent>
+            </Card>
+          </motion.div>
         </div>
-      </motion.div>
-    </div>
+
+        {/* Goals Section */}
+        {metas.length > 0 && (
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.5, delay: 0.8 }}
+          >
+            <Card>
+              <CardHeader>
+                <div className="flex items-center justify-between">
+                  <CardTitle>Metas</CardTitle>
+                  <Button variant="outline" size="sm">
+                    <Target className="h-4 w-4 mr-2" />
+                    Ver Todas
+                  </Button>
+                </div>
+              </CardHeader>
+              <CardContent>
+                <div className="space-y-4">
+                  {metas.slice(0, 3).map((meta) => {
+                    const progresso = (meta.acumulado / meta.valorAlvo) * 100;
+                    
+                    return (
+                      <div key={meta.id} className="space-y-2">
+                        <div className="flex items-center justify-between">
+                          <h4 className="font-medium">{meta.titulo}</h4>
+                          <span className="text-sm text-muted-foreground">
+                            {formatPercent(progresso)}
+                          </span>
+                        </div>
+                        <div className="flex items-center space-x-2 text-xs text-muted-foreground">
+                          <span>{formatCurrency(meta.acumulado)}</span>
+                          <span>de</span>
+                          <span>{formatCurrency(meta.valorAlvo)}</span>
+                        </div>
+                        <div className="w-full bg-muted rounded-full h-2">
+                          <motion.div
+                            initial={{ width: 0 }}
+                            animate={{ width: `${Math.min(progresso, 100)}%` }}
+                            transition={{ duration: 0.8, ease: "easeOut" }}
+                            className="bg-primary h-2 rounded-full"
+                          />
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </CardContent>
+            </Card>
+          </motion.div>
+        )}
+
+        {/* Quick Actions */}
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.5, delay: 1 }}
+        >
+          <Card>
+            <CardHeader>
+              <CardTitle>Ações Rápidas</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                <Button variant="outline" className="h-20 flex-col">
+                  <TrendingUp className="h-5 w-5 mb-2" />
+                  <span className="text-xs">Nova Receita</span>
+                </Button>
+                <Button variant="outline" className="h-20 flex-col">
+                  <TrendingDown className="h-5 w-5 mb-2" />
+                  <span className="text-xs">Nova Despesa</span>
+                </Button>
+                <Button variant="outline" className="h-20 flex-col">
+                  <Target className="h-5 w-5 mb-2" />
+                  <span className="text-xs">Nova Meta</span>
+                </Button>
+                <Button variant="outline" className="h-20 flex-col">
+                  <Plus className="h-5 w-5 mb-2" />
+                  <span className="text-xs">Categoria</span>
+                </Button>
+              </div>
+            </CardContent>
+          </Card>
+        </motion.div>
+        </div>
+      </div>
+    </SimpleLayout>
   );
 }

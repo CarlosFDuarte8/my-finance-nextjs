@@ -1,134 +1,216 @@
-# Fluxo Finance
+# 🌊 WaveFin - Sistema de Controle Financeiro Pessoal
 
-Sistema de gestão financeira com autenticação JWT simulada, tema escuro/claro e gerenciamento de usuários.
+Um sistema moderno e completo para controle financeiro pessoal, desenvolvido com **React**, **TypeScript**, **Next.js** e **Tailwind CSS**. O WaveFin oferece uma interface intuitiva e responsiva para gerenciar receitas, despesas, metas financeiras e arquivamento de comprovantes.
 
-## 🚀 Características
+## ✨ Características Principais
 
-- **Autenticação simulada** com JWT e timeout de sessão (10 minutos de inatividade)
-- **Sistema de temas** (claro/escuro) com detecção automática da preferência do sistema
-- **Animações suaves** usando Motion React
-- **Gerenciamento completo de usuários** (CRUD)
-- **Proteção de rotas** baseada em autenticação
-- **Interface responsiva** com Tailwind CSS
-- **Armazenamento local** para dados e sessões
+### 💰 Gestão Financeira Completa
+- **Receitas**: Controle de entradas com status automático (a receber, recebido, atrasado)
+- **Despesas**: Gestão de saídas com status automático (a vencer, vencido, pago, cancelado)
+- **Competências**: Organização mensal com indicadores de pendências
+- **Metas**: Sistema de economia com acompanhamento de progresso
 
-## 🎯 Funcionalidades Principais
+### 🎨 Interface Moderna
+- **Tema Claro/Escuro**: Alternância suave entre temas
+- **Animações**: Transições elegantes com Framer Motion
+- **Responsivo**: Funciona perfeitamente em desktop e mobile
+- **Acessibilidade**: Navegação por teclado e compatibilidade com leitores de tela
 
-### Autenticação
-- Login com email e senha
-- Sessão com timeout automático após 10 minutos de inatividade
-- Logout manual
-- Proteção de rotas privadas
+### 📊 Dashboard Inteligente
+- **Resumo Mensal**: Totais de receitas, despesas e saldo
+- **Indicadores**: Alertas de pendências e status da competência
+- **Categorização**: Visualização por categorias com gráficos
+- **Progresso de Metas**: Acompanhamento visual do desenvolvimento
 
-### Gerenciamento de Usuários
-- **Visualizar**: Lista todos os usuários do sistema
-- **Criar**: Adicionar novos usuários (admin/usuário comum)
-- **Editar**: Modificar informações do usuário (nome e role)
-- **Alterar senha**: Redefinir senha de qualquer usuário
-- **Excluir**: Remover usuários do sistema
+### 📎 Arquivamento
+- **Upload de Comprovantes**: Suporte a PDF, JPG, PNG
+- **Preview**: Visualização rápida de documentos
+- **Organização**: Anexos vinculados a transações específicas
 
-### Perfil do Usuário
-- Visualizar informações pessoais
-- Alterar própria senha (com validação da senha atual)
+## 🚀 Stack Tecnológica
 
-### Sistema de Temas
-- Tema claro/escuro
-- Toggle animado
-- Detecção automática da preferência do sistema
-- Persistência no localStorage
+### Frontend
+- **React 19** + **TypeScript**
+- **Next.js 15** (App Router)
+- **Tailwind CSS** com tema customizado
+- **Framer Motion** para animações
+- **Lucide React** para ícones
 
-## 👥 Usuários Padrão
+### Estado e Dados  
+- **Zustand** para gerenciamento de estado
+- **IndexedDB** (via Dexie) para armazenamento local
+- **React Hook Form** + **Zod** para formulários
+- **TanStack Query** para cache e sincronização
 
-O sistema vem com 2 usuários administradores pré-configurados:
+### Utilitários
+- **date-fns** para manipulação de datas (pt-BR)
+- **class-variance-authority** para componentes variantes
+- **clsx** + **tailwind-merge** para classes condicionais
 
-```
-Email: admin@duarte.app
-Senha: Asdf@1357
+## 📦 Instalação e Execução
 
-Email: carlos@duarte.app  
-Senha: Kepchup@211221
-```
+### Pré-requisitos
+- Node.js 18+ 
+- npm ou yarn
 
-Ambos têm privilégios completos de administrador.
+### Passos
 
-## 🛠 Tecnologias Utilizadas
-
-- **Next.js 15** - Framework React
-- **TypeScript** - Linguagem de programação
-- **Tailwind CSS v4** - Estilização
-- **Motion React** - Animações
-- **React Context API** - Gerenciamento de estado
-- **localStorage** - Persistência de dados
-
-## 📦 Como executar
-
-1. **Instalar dependências:**
 ```bash
+# Clone o repositório
+git clone <url-do-repositorio>
+cd fluxo-finance
+
+# Instale as dependências
 npm install
-```
 
-2. **Executar em modo de desenvolvimento:**
-```bash
+# Execute em desenvolvimento
 npm run dev
+
+# Build para produção
+npm run build
+npm start
 ```
 
-3. **Abrir no navegador:**
-```
-http://localhost:3000
+A aplicação estará disponível em `http://localhost:3000`
+
+## 🎯 Funcionalidades Implementadas
+
+### ✅ Core System
+- [x] Sistema de autenticação mock
+- [x] Tema claro/escuro persistente
+- [x] Armazenamento IndexedDB
+- [x] Gerenciamento de estado com Zustand
+- [x] Seed de dados iniciais
+
+### ✅ Interface
+- [x] Layout responsivo com sidebar
+- [x] Seletor de competências
+- [x] Dashboard com cards estatísticos
+- [x] Componentes UI reutilizáveis
+- [x] Sistema de badges para status
+
+### ✅ Dados Base
+- [x] Categorias pré-definidas (receitas e despesas)
+- [x] Competências automáticas
+- [x] Meta de exemplo
+- [x] Cálculos de resumo mensal
+
+## 🔄 Regras de Negócio
+
+### Competências
+- **Ativa**: A competência selecionada no header determina os dados exibidos
+- **Pendente**: Competência com receitas/despesas não resolvidas
+- **Fechamento**: Só pode ser fechada sem pendências
+
+### Status Automáticos
+- **Receitas**: `a-receber` → `atrasado` (data passou) → `recebido` (manual)
+- **Despesas**: `a-vencer` → `vencido` (data passou) → `pago` (manual)
+
+### Cálculos
+- **Saldo**: Receitas recebidas - Despesas pagas
+- **Pendências**: Count de itens não resolvidos
+- **Progresso de Metas**: Acumulado / Valor alvo * 100
+
+## 🎨 Sistema de Cores
+
+### Light Theme
+```css
+--background: #f9fafb
+--card: #ffffff
+--primary: #3b82f6
+--status-positive: #22c55e
+--status-negative: #ef4444
+--status-pending: #f59e0b
 ```
 
-## 🏗 Estrutura do Projeto
+### Dark Theme  
+```css
+--background: #0f1117
+--card: #1a1d24
+--primary: #60a5fa
+--status-positive: #4ade80
+--status-negative: #f87171
+--status-pending: #fbbf24
+```
+
+## 📱 Responsividade
+
+- **Desktop**: Layout completo com sidebar fixa
+- **Tablet**: Sidebar colapsável com overlay
+- **Mobile**: Menu hamburguer com animações
+
+## 🔧 Scripts Disponíveis
+
+```bash
+npm run dev        # Desenvolvimento com Turbopack
+npm run build      # Build de produção
+npm run start      # Servidor de produção  
+npm run lint       # Verificação de código
+npm test          # Testes (futuro)
+```
+
+## 📁 Estrutura do Projeto
 
 ```
 src/
-├── app/                    # Pages (App Router)
-│   ├── dashboard/         # Área autenticada
-│   │   ├── users/        # Gerenciamento de usuários
-│   │   ├── profile/      # Perfil do usuário
-│   │   └── layout.tsx    # Layout do dashboard
+├── app/                    # Next.js App Router
+│   ├── dashboard/         # Páginas do dashboard
 │   ├── login/            # Página de login
-│   └── layout.tsx        # Layout raiz
-├── components/            # Componentes reutilizáveis
-├── contexts/             # Context providers
+│   └── globals.css       # Estilos globais
+├── components/           # Componentes React
+│   ├── ui/              # Componentes base (Button, Card, etc.)
+│   ├── finance/         # Componentes financeiros
+│   └── layout/          # Layouts da aplicação
+├── contexts/            # Context providers
 ├── hooks/               # Custom hooks
-├── types/               # Definições TypeScript
-└── utils/               # Utilitários (auth, localStorage)
+├── interfaces/          # Interfaces TypeScript
+├── storage/             # Camada de dados
+├── store/               # Estado global (Zustand)
+├── types/               # Definições de tipos
+└── utils/               # Utilitários e helpers
 ```
 
-## 🔒 Segurança
+## 🎯 Próximos Passos
 
-- Senhas são "hasheadas" (simulação com btoa + salt)
-- Sessões expiram automaticamente
-- Validação de dados no frontend
-- Proteção contra auto-exclusão de usuários
+### 🔄 Em Desenvolvimento
+- [ ] Formulários para CRUD de receitas/despesas
+- [ ] Sistema de categorias customizáveis
+- [ ] Gestão completa de metas com aportes
+- [ ] Upload e preview de arquivos
+- [ ] Filtros e busca avançada
 
-## 🎨 Animações
+### 📊 Funcionalidades Futuras
+- [ ] Gráficos interativos (Chart.js/Recharts)
+- [ ] Relatórios em PDF
+- [ ] Importação/exportação CSV
+- [ ] Backup/restore de dados
+- [ ] PWA (aplicativo offline)
 
-Todas as interações incluem animações suaves:
-- Fade in/out em modais
-- Scale em botões
-- Slide em sidebars
-- Loading spinners animados
-- Transições de tema
+### 🔒 Melhorias Técnicas
+- [ ] Testes unitários (Vitest)
+- [ ] Testes E2E (Playwright)
+- [ ] API real opcional
+- [ ] Validação de formulários
+- [ ] Error boundaries
 
-## 💾 Armazenamento
+## 🤝 Contribuição
 
-Todos os dados são salvos no `localStorage`:
-- Usuários e senhas
-- Sessão atual
-- Token de autenticação
-- Configurações de tema
-- Última atividade
+1. Fork o projeto
+2. Crie uma branch para sua feature (`git checkout -b feature/AmazingFeature`)
+3. Commit suas mudanças (`git commit -m 'Add some AmazingFeature'`)
+4. Push para a branch (`git push origin feature/AmazingFeature`)
+5. Abra um Pull Request
 
-## 🔮 Futuras Melhorias
+## 📄 Licença
 
-- Integração com API real
-- Criptografia mais robusta
-- Reset de senha por email
-- Logs de auditoria
-- Exportação de dados
-- Dashboard com gráficos
+Este projeto está sob a licença MIT. Veja o arquivo `LICENSE` para mais detalhes.
+
+## 👨‍💻 Autor
+
+**Carlos Duarte**
+- GitHub: [@carlosduarte](https://github.com/carlosduarte)
+- Email: contato@exemplo.com
 
 ---
 
-**Desenvolvido com ❤️ usando Next.js, TypeScript e Motion React**
+⭐ **WaveFin** - Sua jornada financeira começa aqui! 🌊💰

@@ -1,7 +1,8 @@
 'use client';
 
-import { useState } from 'react';
+import React, { useState } from 'react';
 import Link from 'next/link';
+import Image from 'next/image';
 import { usePathname } from 'next/navigation';
 import { motion, AnimatePresence } from 'motion/react';
 import { useAuth } from '@/contexts/AuthContext';
@@ -9,6 +10,9 @@ import { ThemeToggle } from '@/components/ThemeToggle';
 
 const navigation = [
   { name: 'Dashboard', href: '/dashboard', icon: '🏠' },
+  { name: 'Receitas', href: '/dashboard/receitas', icon: '💰' },
+  { name: 'Despesas', href: '/dashboard/despesas', icon: '💳' },
+  { name: 'Metas', href: '/dashboard/metas', icon: '🎯' },
   { name: 'Usuários', href: '/dashboard/users', icon: '👥' },
   { name: 'Perfil', href: '/dashboard/profile', icon: '👤' },
 ];
@@ -21,6 +25,31 @@ export default function DashboardLayout({
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const { user, logout } = useAuth();
   const pathname = usePathname();
+
+  // Inicializar dados do WaveFin
+  React.useEffect(() => {
+    const initWaveFinData = async () => {
+      try {
+        console.log('Inicializando dados...');
+        // Importa as funções necessárias dinamicamente
+        const { seedDatabase } = await import('@/utils/seed-data');
+        const { indexedDBStorage } = await import('@/storage/indexeddb');
+        const { useFinanceStore } = await import('@/store/finance-store');
+        
+        // Popula dados iniciais
+        await seedDatabase(indexedDBStorage);
+        
+        // Inicializa o store
+        await useFinanceStore.getState().initializeApp();
+        
+        console.log('WaveFin inicializado com sucesso!');
+      } catch (error) {
+        console.error('Erro ao inicializar:', error);
+      }
+    };
+
+    initWaveFinData();
+  }, []);
 
   return (
     <div className="h-screen flex bg-gray-50 dark:bg-gray-900 overflow-hidden">
@@ -44,12 +73,16 @@ export default function DashboardLayout({
             <div className="flex items-center flex-shrink-0 px-4">
               <div className="flex items-center space-x-2">
                 <div className="w-8 h-8 bg-blue-500 rounded flex items-center justify-center">
-                  <svg className="w-5 h-5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 10V3L4 14h7v7l9-11h-7z" />
-                  </svg>
+                  <Image
+                    src="/logo.png"
+                    alt="Logo"
+                    width={20}
+                    height={20}
+                    className="w-5 h-5"
+                  />
                 </div>
                 <span className="text-lg font-semibold text-gray-900 dark:text-white">
-                  Fluxo Finance
+                  Minhas Finanças
                 </span>
               </div>
             </div>
@@ -119,12 +152,16 @@ export default function DashboardLayout({
           <div className="flex items-center justify-between p-4 border-b border-gray-200 dark:border-gray-700">
             <div className="flex items-center space-x-2">
               <div className="w-8 h-8 bg-blue-500 rounded flex items-center justify-center">
-                <svg className="w-5 h-5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 10V3L4 14h7v7l9-11h-7z" />
-                </svg>
+                <Image
+                  src="/logo.png"
+                  alt="Logo"
+                  width={20}
+                  height={20}
+                  className="w-5 h-5"
+                />
               </div>
               <span className="text-lg font-semibold text-gray-900 dark:text-white">
-                Fluxo Finance
+                Minhas Finanças
               </span>
             </div>
             <button
