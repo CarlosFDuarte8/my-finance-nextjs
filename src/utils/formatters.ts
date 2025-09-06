@@ -11,9 +11,17 @@ export const formatCurrency = (value: number): string => {
 export const formatPercent = (value: number): string => {
   return new Intl.NumberFormat('pt-BR', {
     style: 'percent',
-    minimumFractionDigits: 1,
+    minimumFractionDigits: 0,
     maximumFractionDigits: 1,
   }).format(value / 100);
+};
+
+export const formatPercentDirect = (value: number): string => {
+  return new Intl.NumberFormat('pt-BR', {
+    style: 'percent',
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 1,
+  }).format(value);
 };
 
 export const formatDate = (date: string | Date, formatString = 'dd/MM/yyyy'): string => {

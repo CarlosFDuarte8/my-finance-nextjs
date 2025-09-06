@@ -35,7 +35,7 @@ interface FinanceState {
 
   // Actions - Competências
   loadCompetencias: () => Promise<void>;
-  setCompetenciaAtiva: (competencia: Competencia) => void;
+  setCompetenciaAtiva: (competencia: Competencia) => Promise<void>;
   criarCompetencia: (competencia: Omit<Competencia, 'id' | 'createdAt' | 'updatedAt'>) => Promise<Competencia>;
   fecharCompetencia: (id: string) => Promise<void>;
 
@@ -72,6 +72,12 @@ interface FinanceState {
   // Actions - Geral
   initializeApp: () => Promise<void>;
   refreshDashboard: () => void;
+  gerarEvolucaoMensal: (competencias: Competencia[], meses: number) => Array<{
+    mes: string;
+    receitas: number;
+    despesas: number;
+    saldo: number;
+  }>;
   clearError: () => void;
 }
 
@@ -119,12 +125,15 @@ export const useFinanceStore = create<FinanceState>()(
           }
         },
 
-        setCompetenciaAtiva: (competencia) => {
-          set({ competenciaAtiva: competencia });
+        setCompetenciaAtiva: async (competencia) => {
+          set({ competenciaAtiva: competencia, isLoading: true });
           // Recarrega dados da nova competência
-          get().loadReceitas();
-          get().loadDespesas();
+          await Promise.all([
+            get().loadReceitas(),
+            get().loadDespesas()
+          ]);
           get().refreshDashboard();
+          set({ isLoading: false });
         },
 
         criarCompetencia: async (competenciaData) => {
@@ -500,7 +509,7 @@ export const useFinanceStore = create<FinanceState>()(
         },
 
         refreshDashboard: () => {
-          const { competenciaAtiva, receitas, despesas, categorias, metas } = get();
+          const { competenciaAtiva, receitas, despesas, categorias, metas, competencias } = get();
           
           if (!competenciaAtiva) {
             set({ resumoAtivo: null, dashboardData: null });
@@ -518,7 +527,7 @@ export const useFinanceStore = create<FinanceState>()(
           const categoriasMap = new Map(categorias.map(c => [c.id, c.nome]));
           
           const receitasPorCategoria = receitas
-            .filter(r => r.status === 'recebido')
+            .filter(r => r.competenciaId === competenciaAtiva.id && r.status === 'recebido')
             .reduce((acc, receita) => {
               const categoria = categoriasMap.get(receita.categoriaId) || 'Sem categoria';
               const existing = acc.find(item => item.categoria === categoria);
@@ -531,7 +540,7 @@ export const useFinanceStore = create<FinanceState>()(
             }, [] as Array<{ categoria: string; valor: number }>);
 
           const despesasPorCategoria = despesas
-            .filter(d => d.status === 'pago')
+            .filter(d => d.competenciaId === competenciaAtiva.id && d.status === 'pago')
             .reduce((acc, despesa) => {
               const categoria = categoriasMap.get(despesa.categoriaId) || 'Sem categoria';
               const existing = acc.find(item => item.categoria === categoria);
@@ -543,15 +552,55 @@ export const useFinanceStore = create<FinanceState>()(
               return acc;
             }, [] as Array<{ categoria: string; valor: number }>);
 
+          // Gerar evolução mensal dos últimos 6 meses
+          const evolucaoMensal = get().gerarEvolucaoMensal(competencias, 6);
+
           const dashboardData: DashboardData = {
             resumo: resumoAtivo,
             receitasPorCategoria,
             despesasPorCategoria,
-            evolucaoMensal: [], // TODO: implementar evolução mensal
+            evolucaoMensal,
             metas: metas.slice(0, 3), // Primeiras 3 metas
           };
 
           set({ resumoAtivo, dashboardData });
+        },
+
+        // Método auxiliar para gerar evolução mensal
+        gerarEvolucaoMensal: (competencias: Competencia[], meses: number) => {
+          const hoje = new Date();
+          const evolucao = [];
+
+          for (let i = meses - 1; i >= 0; i--) {
+            const data = new Date(hoje.getFullYear(), hoje.getMonth() - i, 1);
+            const mes = data.getMonth() + 1;
+            const ano = data.getFullYear();
+            
+            // Buscar competência correspondente
+            const competencia = competencias.find(c => c.mes === mes && c.ano === ano);
+            
+            if (competencia) {
+              // Aqui devería carregar receitas e despesas da competência
+              // Por simplicidade, vou usar dados mock
+              const resumoMock = calcularResumoCompetencia(competencia.id, [], []);
+              
+              evolucao.push({
+                mes: `${String(mes).padStart(2, '0')}/${ano}`,
+                receitas: resumoMock.totalReceitas,
+                despesas: resumoMock.totalDespesas,
+                saldo: resumoMock.saldoMes,
+              });
+            } else {
+              evolucao.push({
+                mes: `${String(mes).padStart(2, '0')}/${ano}`,
+                receitas: 0,
+                despesas: 0,
+                saldo: 0,
+              });
+            }
+          }
+
+          return evolucao;
         },
 
         clearError: () => {

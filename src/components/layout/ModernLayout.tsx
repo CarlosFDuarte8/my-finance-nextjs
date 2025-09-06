@@ -46,6 +46,7 @@ interface ModernLayoutProps {
 
 export default function ModernLayout({ children }: ModernLayoutProps) {
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [systemLoading, setSystemLoading] = useState(true);
   const { user, logout } = useAuth();
   const pathname = usePathname();
 
@@ -53,17 +54,24 @@ export default function ModernLayout({ children }: ModernLayoutProps) {
   React.useEffect(() => {
     const initSystemData = async () => {
       try {
+        setSystemLoading(true);
         console.log("Inicializando sistema...");
         const { seedDatabase } = await import("@/utils/seed-data");
         const { indexedDBStorage } = await import("@/storage/indexeddb");
         const { useFinanceStore } = await import("@/store/finance-store");
 
+        // Seed do banco de dados
         await seedDatabase(indexedDBStorage);
-        await useFinanceStore.getState().initializeApp();
+        
+        // Inicializar store
+        const store = useFinanceStore.getState();
+        await store.initializeApp();
 
         console.log("Sistema inicializado com sucesso!");
+        setSystemLoading(false);
       } catch (error) {
         console.error("Erro ao inicializar:", error);
+        setSystemLoading(false);
       }
     };
 
@@ -73,6 +81,42 @@ export default function ModernLayout({ children }: ModernLayoutProps) {
   const handleLogout = async () => {
     await logout();
   };
+
+  // Loading screen global durante inicialização
+  if (systemLoading) {
+    return (
+      <div className="min-h-screen bg-background flex items-center justify-center">
+        <div className="text-center">
+          <motion.div
+            className="flex h-12 w-12 items-center justify-center rounded-lg bg-primary mx-auto mb-4"
+            animate={{ 
+              scale: [1, 1.2, 1],
+              rotate: [0, 180, 360] 
+            }}
+            transition={{ 
+              duration: 2,
+              repeat: Infinity,
+              ease: "easeInOut" 
+            }}
+          >
+            <Image
+              src="/logo.png"
+              alt="Logo"
+              width={24}
+              height={24}
+              className="h-6 w-6"
+            />
+          </motion.div>
+          <h2 className="text-lg font-semibold text-foreground mb-2">
+            Fluxo Finance
+          </h2>
+          <p className="text-sm text-muted-foreground">
+            Inicializando sistema...
+          </p>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-background">

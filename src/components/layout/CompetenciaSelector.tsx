@@ -55,7 +55,7 @@ export function CompetenciaSelector() {
     const competenciaExistente = competencias.find(c => c.mes === novoMes && c.ano === novoAno);
     
     if (competenciaExistente) {
-      setCompetenciaAtiva(competenciaExistente);
+      await setCompetenciaAtiva(competenciaExistente);
     } else {
       // Criar nova competência
       try {
@@ -65,7 +65,7 @@ export function CompetenciaSelector() {
           statusFechamento: 'em-andamento'
         });
         if (novaCompetencia) {
-          setCompetenciaAtiva(novaCompetencia);
+          await setCompetenciaAtiva(novaCompetencia);
         }
       } catch (error) {
         console.error('Erro ao criar nova competência:', error);
@@ -82,7 +82,7 @@ export function CompetenciaSelector() {
     const competenciaExistente = competencias.find(c => c.mes === mes && c.ano === ano);
     
     if (competenciaExistente) {
-      setCompetenciaAtiva(competenciaExistente);
+      await setCompetenciaAtiva(competenciaExistente);
     } else {
       try {
         const novaCompetencia = await criarCompetencia({ 
@@ -91,7 +91,7 @@ export function CompetenciaSelector() {
           statusFechamento: 'em-andamento'
         });
         if (novaCompetencia) {
-          setCompetenciaAtiva(novaCompetencia);
+          await setCompetenciaAtiva(novaCompetencia);
         }
       } catch (error) {
         console.error('Erro ao criar nova competência:', error);
@@ -174,8 +174,8 @@ export function CompetenciaSelector() {
                       <motion.button
                         key={competencia.id}
                         whileTap={{ scale: 0.98 }}
-                        onClick={() => {
-                          setCompetenciaAtiva(competencia);
+                        onClick={async () => {
+                          await setCompetenciaAtiva(competencia);
                           setIsOpen(false);
                         }}
                         className={`
