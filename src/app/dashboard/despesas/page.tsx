@@ -2,17 +2,18 @@
 
 import { useState, useMemo } from 'react'
 import { motion } from 'framer-motion'
-import { Plus, Search, Filter, Edit, Check, X, Calendar, DollarSign, AlertCircle } from 'lucide-react'
+import { Plus, Search, Filter, Edit, Check, X, Calendar, DollarSign, AlertCircle, ChevronUp, ChevronDown, ChevronLeft, ChevronRight, MoreVertical } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { Table, TableHeader, TableBody, TableHead, TableRow, TableCell } from '@/components/ui/table'
 import { StatusBadge } from '@/components/finance/StatusBadge'
 import { Currency } from '@/components/finance/Currency'
 import { DespesaForm } from '@/components/forms/DespesaForm'
+import { StatusSelector } from '@/components/forms/StatusSelector'
 import { formatDate } from '@/utils/formatters'
 import { updateDespesaStatus } from '@/utils/business-rules'
 import { useFinanceStore } from '@/store/finance-store'
-import type { Despesa, CreateDespesaData, StatusDespesa } from '@/types/finance'
+import type { Despesa, CreateDespesaData, StatusDespesa, StatusReceita } from '@/types/finance'
 
 export default function DespesasPage() {
   const { 
@@ -22,6 +23,7 @@ export default function DespesasPage() {
     atualizarDespesa, 
     marcarDespesaComoPaga,
     cancelarDespesa,
+    alterarStatusDespesa,
     categorias 
   } = useFinanceStore()
 
@@ -29,9 +31,30 @@ export default function DespesasPage() {
   const [editingDespesa, setEditingDespesa] = useState<Despesa | undefined>()
   const [searchTerm, setSearchTerm] = useState('')
   const [statusFilter, setStatusFilter] = useState<StatusDespesa | 'all'>('all')
+  const [showStatusSelector, setShowStatusSelector] = useState(false)
+  const [selectedDespesa, setSelectedDespesa] = useState<Despesa | undefined>()
+  
+  // Estados de paginação
+  const [currentPage, setCurrentPage] = useState(1)
+  const [itemsPerPage, setItemsPerPage] = useState(10)
+  
+  // Estados de ordenação
+  const [sortField, setSortField] = useState<'descricao' | 'valor' | 'vencimento' | 'categoria'>('vencimento')
+  const [sortDirection, setSortDirection] = useState<'asc' | 'desc'>('asc')
 
-  // Filtrar despesas
-  const despesasFiltradas = useMemo(() => {
+  // Função para alternar ordenação
+  const handleSort = (field: 'descricao' | 'valor' | 'vencimento' | 'categoria') => {
+    if (sortField === field) {
+      setSortDirection(sortDirection === 'asc' ? 'desc' : 'asc')
+    } else {
+      setSortField(field)
+      setSortDirection('asc')
+    }
+    setCurrentPage(1) // Reset para primeira página ao ordenar
+  }
+
+  // Filtrar e ordenar despesas
+  const despesasProcessadas = useMemo(() => {
     let filtered = despesas.filter(d => d.competenciaId === competenciaAtiva?.id)
 
     if (searchTerm) {
@@ -45,10 +68,53 @@ export default function DespesasPage() {
       filtered = filtered.filter(d => d.status === statusFilter)
     }
 
-    return filtered.sort((a, b) => 
-      new Date(a.vencimento).getTime() - new Date(b.vencimento).getTime()
-    )
-  }, [despesas, competenciaAtiva?.id, searchTerm, statusFilter])
+    // Ordenação
+    filtered.sort((a, b) => {
+      let valueA: string | number, valueB: string | number
+
+      switch (sortField) {
+        case 'descricao':
+          valueA = a.descricao.toLowerCase()
+          valueB = b.descricao.toLowerCase()
+          break
+        case 'valor':
+          valueA = a.valor
+          valueB = b.valor
+          break
+        case 'vencimento':
+          valueA = new Date(a.vencimento).getTime()
+          valueB = new Date(b.vencimento).getTime()
+          break
+        case 'categoria':
+          const categoriaA = categorias.find(c => c.id === a.categoriaId)
+          const categoriaB = categorias.find(c => c.id === b.categoriaId)
+          valueA = categoriaA?.nome.toLowerCase() || ''
+          valueB = categoriaB?.nome.toLowerCase() || ''
+          break
+        default:
+          valueA = new Date(a.vencimento).getTime()
+          valueB = new Date(b.vencimento).getTime()
+      }
+
+      if (sortDirection === 'asc') {
+        return valueA < valueB ? -1 : valueA > valueB ? 1 : 0
+      } else {
+        return valueA > valueB ? -1 : valueA < valueB ? 1 : 0
+      }
+    })
+
+    return filtered
+  }, [despesas, competenciaAtiva?.id, searchTerm, statusFilter, sortField, sortDirection, categorias])
+
+  // Paginação
+  const totalPages = Math.ceil(despesasProcessadas.length / itemsPerPage)
+  const despesasPaginadas = useMemo(() => {
+    const startIndex = (currentPage - 1) * itemsPerPage
+    return despesasProcessadas.slice(startIndex, startIndex + itemsPerPage)
+  }, [despesasProcessadas, currentPage, itemsPerPage])
+
+  // Filtrar despesas para totais (sem paginação)
+  const despesasFiltradas = despesasProcessadas
 
   // Totais por status
   const totais = useMemo(() => {
@@ -100,8 +166,55 @@ export default function DespesasPage() {
     await cancelarDespesa(despesa.id)
   }
 
+  const handleAlterarStatus = (despesa: Despesa) => {
+    setSelectedDespesa(despesa)
+    setShowStatusSelector(true)
+  }
+
+  const handleStatusChange = async (novoStatus: StatusReceita | StatusDespesa) => {
+    if (!selectedDespesa) return
+    await alterarStatusDespesa(selectedDespesa.id, novoStatus as StatusDespesa)
+  }
+
+  const handleCloseStatusSelector = () => {
+    setShowStatusSelector(false)
+    setSelectedDespesa(undefined)
+  }
+
   const getStatusAtual = (despesa: Despesa) => {
     return updateDespesaStatus(despesa)
+  }
+
+  // Funções de paginação
+  const goToPage = (page: number) => {
+    setCurrentPage(page)
+  }
+
+  const goToNextPage = () => {
+    if (currentPage < totalPages) {
+      setCurrentPage(currentPage + 1)
+    }
+  }
+
+  const goToPreviousPage = () => {
+    if (currentPage > 1) {
+      setCurrentPage(currentPage - 1)
+    }
+  }
+
+  const handleItemsPerPageChange = (newItemsPerPage: number) => {
+    setItemsPerPage(newItemsPerPage)
+    setCurrentPage(1)
+  }
+
+  // Componente para renderizar ícone de ordenação
+  const SortIcon = ({ field }: { field: 'descricao' | 'valor' | 'vencimento' | 'categoria' }) => {
+    if (sortField !== field) return null
+    return sortDirection === 'asc' ? (
+      <ChevronUp className="h-4 w-4 inline ml-1" />
+    ) : (
+      <ChevronDown className="h-4 w-4 inline ml-1" />
+    )
   }
 
   if (!competenciaAtiva) {
@@ -217,16 +330,48 @@ export default function DespesasPage() {
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead>Descrição</TableHead>
-              <TableHead>Categoria</TableHead>
-              <TableHead>Valor</TableHead>
-              <TableHead>Vencimento</TableHead>
+              <TableHead 
+                className="cursor-pointer hover:bg-muted/50 select-none"
+                onClick={() => handleSort('descricao')}
+              >
+                <div className="flex items-center">
+                  Descrição
+                  <SortIcon field="descricao" />
+                </div>
+              </TableHead>
+              <TableHead 
+                className="cursor-pointer hover:bg-muted/50 select-none"
+                onClick={() => handleSort('categoria')}
+              >
+                <div className="flex items-center">
+                  Categoria
+                  <SortIcon field="categoria" />
+                </div>
+              </TableHead>
+              <TableHead 
+                className="cursor-pointer hover:bg-muted/50 select-none"
+                onClick={() => handleSort('valor')}
+              >
+                <div className="flex items-center">
+                  Valor
+                  <SortIcon field="valor" />
+                </div>
+              </TableHead>
+              <TableHead 
+                className="cursor-pointer hover:bg-muted/50 select-none"
+                onClick={() => handleSort('vencimento')}
+              >
+                <div className="flex items-center">
+                  Vencimento
+                  <SortIcon field="vencimento" />
+                </div>
+              </TableHead>
               <TableHead>Status</TableHead>
               <TableHead className="w-[140px]">Ações</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
-            {despesasFiltradas.length === 0 ? (
+            {despesasPaginadas.length === 0 ? (
               <TableRow>
                 <TableCell colSpan={6} className="text-center py-8">
                   <p className="text-muted-foreground">
@@ -238,7 +383,7 @@ export default function DespesasPage() {
                 </TableCell>
               </TableRow>
             ) : (
-              despesasFiltradas.map((despesa) => {
+              despesasPaginadas.map((despesa) => {
                 const statusAtual = getStatusAtual(despesa)
                 const categoria = categorias.find(c => c.id === despesa.categoriaId)
 
@@ -268,8 +413,18 @@ export default function DespesasPage() {
                           size="sm"
                           onClick={() => handleEditDespesa(despesa)}
                           className="h-8 w-8 p-0"
+                          title="Editar despesa"
                         >
                           <Edit className="h-3 w-3" />
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => handleAlterarStatus(despesa)}
+                          className="h-8 w-8 p-0"
+                          title="Alterar status"
+                        >
+                          <MoreVertical className="h-3 w-3" />
                         </Button>
                         {statusAtual !== 'pago' && statusAtual !== 'cancelado' && (
                           <>
@@ -278,6 +433,7 @@ export default function DespesasPage() {
                               size="sm"
                               onClick={() => handleMarcarPaga(despesa)}
                               className="h-8 w-8 p-0 text-positive hover:text-positive"
+                              title="Marcar como paga"
                             >
                               <Check className="h-3 w-3" />
                             </Button>
@@ -286,6 +442,7 @@ export default function DespesasPage() {
                               size="sm"
                               onClick={() => handleCancelar(despesa)}
                               className="h-8 w-8 p-0 text-destructive hover:text-destructive"
+                              title="Cancelar despesa"
                             >
                               <X className="h-3 w-3" />
                             </Button>
@@ -299,6 +456,84 @@ export default function DespesasPage() {
             )}
           </TableBody>
         </Table>
+
+        {/* Controles de Paginação */}
+        {despesasProcessadas.length > 0 && (
+          <div className="px-6 py-4 border-t">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-4">
+                <div className="flex items-center gap-2">
+                  <span className="text-sm text-muted-foreground">Itens por página:</span>
+                  <select
+                    value={itemsPerPage}
+                    onChange={(e) => handleItemsPerPageChange(Number(e.target.value))}
+                    title="Itens por página"
+                    className="px-2 py-1 border border-input rounded bg-background text-sm"
+                  >
+                    <option value={10}>10</option>
+                    <option value={15}>15</option>
+                    <option value={25}>25</option>
+                    <option value={100}>100</option>
+                  </select>
+                </div>
+                <div className="text-sm text-muted-foreground">
+                  Mostrando {Math.min((currentPage - 1) * itemsPerPage + 1, despesasProcessadas.length)} até {Math.min(currentPage * itemsPerPage, despesasProcessadas.length)} de {despesasProcessadas.length} {despesasProcessadas.length === 1 ? 'item' : 'itens'}
+                </div>
+              </div>
+
+              <div className="flex items-center gap-2">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={goToPreviousPage}
+                  disabled={currentPage === 1}
+                  className="gap-1"
+                >
+                  <ChevronLeft className="h-4 w-4" />
+                  Anterior
+                </Button>
+
+                <div className="flex items-center gap-1">
+                  {Array.from({ length: Math.min(5, totalPages) }, (_, i) => {
+                    let pageNumber: number
+                    if (totalPages <= 5) {
+                      pageNumber = i + 1
+                    } else if (currentPage <= 3) {
+                      pageNumber = i + 1
+                    } else if (currentPage >= totalPages - 2) {
+                      pageNumber = totalPages - 4 + i
+                    } else {
+                      pageNumber = currentPage - 2 + i
+                    }
+
+                    return (
+                      <Button
+                        key={pageNumber}
+                        variant={currentPage === pageNumber ? "default" : "outline"}
+                        size="sm"
+                        onClick={() => goToPage(pageNumber)}
+                        className="w-8 h-8 p-0"
+                      >
+                        {pageNumber}
+                      </Button>
+                    )
+                  })}
+                </div>
+
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={goToNextPage}
+                  disabled={currentPage === totalPages}
+                  className="gap-1"
+                >
+                  Próxima
+                  <ChevronRight className="h-4 w-4" />
+                </Button>
+              </div>
+            </div>
+          </div>
+        )}
       </Card>
 
       {/* Modal de Formulário */}
@@ -310,6 +545,16 @@ export default function DespesasPage() {
             setEditingDespesa(undefined)
           }}
           onSave={handleSaveDespesa}
+        />
+      )}
+
+      {/* Modal de Seleção de Status */}
+      {showStatusSelector && selectedDespesa && (
+        <StatusSelector
+          type="despesa"
+          currentStatus={getStatusAtual(selectedDespesa)}
+          onStatusChange={handleStatusChange}
+          onClose={handleCloseStatusSelector}
         />
       )}
     </motion.div>

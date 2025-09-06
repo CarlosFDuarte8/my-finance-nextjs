@@ -8,6 +8,8 @@ import type {
   Meta,
   ResumoCompetencia,
   DashboardData,
+  StatusReceita,
+  StatusDespesa,
 } from '@/types/finance';
 import { indexedDBStorage } from '@/storage/indexeddb';
 import { calcularResumoCompetencia, encontrarCompetenciaFoco } from '@/utils/business-rules';
@@ -48,6 +50,7 @@ interface FinanceState {
   criarReceita: (receita: Omit<Receita, 'id' | 'createdAt' | 'updatedAt'>) => Promise<Receita>;
   atualizarReceita: (id: string, data: Partial<Receita>) => Promise<void>;
   marcarReceitaComoRecebida: (id: string, dataRecebimento: string) => Promise<void>;
+  alterarStatusReceita: (id: string, novoStatus: StatusReceita) => Promise<void>;
   excluirReceita: (id: string) => Promise<void>;
 
   // Actions - Despesas
@@ -56,6 +59,7 @@ interface FinanceState {
   atualizarDespesa: (id: string, data: Partial<Despesa>) => Promise<void>;
   marcarDespesaComoPaga: (id: string, dataPagamento: string) => Promise<void>;
   cancelarDespesa: (id: string) => Promise<void>;
+  alterarStatusDespesa: (id: string, novoStatus: StatusDespesa) => Promise<void>;
   excluirDespesa: (id: string) => Promise<void>;
 
   // Actions - Metas
@@ -250,6 +254,31 @@ export const useFinanceStore = create<FinanceState>()(
           }
         },
 
+        alterarStatusReceita: async (id, novoStatus) => {
+          try {
+            const { receitas } = get();
+            const receita = receitas.find(r => r.id === id);
+            if (!receita) throw new Error('Receita não encontrada');
+
+            const updateData: Partial<Receita> = { status: novoStatus };
+            
+            // Se marcar como recebido e não tem data de recebimento, adiciona a data atual
+            if (novoStatus === 'recebido' && !receita.dataRecebimento) {
+              updateData.dataRecebimento = new Date().toISOString();
+            }
+            
+            // Se desmarcar como recebido, remove a data de recebimento
+            if (novoStatus !== 'recebido') {
+              updateData.dataRecebimento = null;
+            }
+
+            await get().atualizarReceita(id, updateData);
+          } catch (error) {
+            set({ error: error instanceof Error ? error.message : 'Erro ao alterar status da receita' });
+            throw error;
+          }
+        },
+
         excluirReceita: async (id) => {
           try {
             await indexedDBStorage.deleteReceita(id);
@@ -322,6 +351,31 @@ export const useFinanceStore = create<FinanceState>()(
               status: 'cancelado',
             });
           } catch (error) {
+            throw error;
+          }
+        },
+
+        alterarStatusDespesa: async (id, novoStatus) => {
+          try {
+            const { despesas } = get();
+            const despesa = despesas.find(d => d.id === id);
+            if (!despesa) throw new Error('Despesa não encontrada');
+
+            const updateData: Partial<Despesa> = { status: novoStatus };
+            
+            // Se marcar como pago e não tem data de pagamento, adiciona a data atual
+            if (novoStatus === 'pago' && !despesa.dataPagamento) {
+              updateData.dataPagamento = new Date().toISOString();
+            }
+            
+            // Se desmarcar como pago, remove a data de pagamento
+            if (novoStatus !== 'pago') {
+              updateData.dataPagamento = null;
+            }
+
+            await get().atualizarDespesa(id, updateData);
+          } catch (error) {
+            set({ error: error instanceof Error ? error.message : 'Erro ao alterar status da despesa' });
             throw error;
           }
         },
