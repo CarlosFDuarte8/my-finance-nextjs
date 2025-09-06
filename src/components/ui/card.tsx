@@ -1,19 +1,39 @@
 import * as React from 'react';
+import { motion, MotionProps } from 'motion/react';
 import { cn } from '@/utils/cn';
+import { cardVariants } from '@/components/motion/variants';
 
-const Card = React.forwardRef<
-  HTMLDivElement,
-  React.HTMLAttributes<HTMLDivElement>
->(({ className, ...props }, ref) => (
-  <div
-    ref={ref}
-    className={cn(
-      'rounded-xl border bg-card text-card-foreground shadow',
-      className
-    )}
-    {...props}
-  />
-));
+export interface CardProps extends React.HTMLAttributes<HTMLDivElement> {
+  hover?: boolean;
+  animated?: boolean;
+}
+
+const Card = React.forwardRef<HTMLDivElement, CardProps & MotionProps>(
+  ({ className, hover = true, animated = true, children, ...props }, ref) => {
+    const motionProps = animated ? {
+      variants: cardVariants,
+      initial: "idle",
+      whileHover: hover ? "hover" : "idle",
+      whileTap: hover ? "tap" : "idle",
+      layout: true,
+    } : {};
+
+    return (
+      <motion.div
+        ref={ref}
+        className={cn(
+          'rounded-xl border bg-card text-card-foreground shadow transition-all duration-200',
+          hover && 'cursor-pointer',
+          className
+        )}
+        {...motionProps}
+        {...props}
+      >
+        {children}
+      </motion.div>
+    );
+  }
+);
 Card.displayName = 'Card';
 
 const CardHeader = React.forwardRef<

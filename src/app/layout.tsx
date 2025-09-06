@@ -5,6 +5,7 @@ import { ThemeProvider } from "@/contexts/ThemeContext";
 import { AuthProvider } from "@/contexts/AuthContext";
 import { ProtectedRoute } from "@/components/ProtectedRoute";
 import { ClientOnly } from "@/components/ClientOnly";
+import { MotionProvider } from "@/components/motion/MotionProvider";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -39,13 +40,15 @@ export default function RootLayout({
             </div>
           }
         >
-          <ThemeProvider>
-            <AuthProvider>
-              <ProtectedRoute>
-                {children}
-              </ProtectedRoute>
-            </AuthProvider>
-          </ThemeProvider>
+          <MotionProvider>
+            <ThemeProvider>
+              <AuthProvider>
+                <ProtectedRoute>
+                  {children}
+                </ProtectedRoute>
+              </AuthProvider>
+            </ThemeProvider>
+          </MotionProvider>
         </ClientOnly>
       </body>
     </html>
