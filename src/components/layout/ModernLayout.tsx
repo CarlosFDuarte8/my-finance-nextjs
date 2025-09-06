@@ -1,20 +1,21 @@
-'use client';
+"use client";
 
-import React, { useState } from 'react';
-import Link from 'next/link';
-import Image from 'next/image';
-import { usePathname } from 'next/navigation';
-import { motion, AnimatePresence } from 'motion/react';
-import { useAuth } from '@/contexts/AuthContext';
-import { ThemeToggle } from '@/components/ThemeToggle';
-import { Button } from '@/components/ui/button';
-import { 
-  sidebarVariants, 
-  overlayVariants, 
+import React, { useState } from "react";
+import Link from "next/link";
+import Image from "next/image";
+import { usePathname } from "next/navigation";
+import { motion, AnimatePresence } from "motion/react";
+import { useAuth } from "@/contexts/AuthContext";
+import { ThemeToggle } from "@/components/ThemeToggle";
+import { CompetenciaSelector } from "@/components/layout/CompetenciaSelector";
+import { Button } from "@/components/ui/button";
+import {
+  sidebarVariants,
+  overlayVariants,
   navItemVariants,
-  AnimatedContainer 
-} from '@/components/motion/variants';
-import { 
+  AnimatedContainer,
+} from "@/components/motion/variants";
+import {
   Menu,
   X,
   Home,
@@ -25,16 +26,18 @@ import {
   User,
   LogOut,
   Bell,
-  Search
-} from 'lucide-react';
+  Search,
+  Tag,
+} from "lucide-react";
 
 const navigation = [
-  { name: 'Dashboard', href: '/dashboard', icon: Home },
-  { name: 'Receitas', href: '/dashboard/receitas', icon: TrendingUp },
-  { name: 'Despesas', href: '/dashboard/despesas', icon: CreditCard },
-  { name: 'Metas', href: '/dashboard/metas', icon: Target },
-  { name: 'Usuários', href: '/dashboard/users', icon: Users },
-  { name: 'Perfil', href: '/dashboard/profile', icon: User },
+  { name: "Dashboard", href: "/dashboard", icon: Home },
+  { name: "Receitas", href: "/dashboard/receitas", icon: TrendingUp },
+  { name: "Despesas", href: "/dashboard/despesas", icon: CreditCard },
+  { name: "Categorias", href: "/dashboard/categorias", icon: Tag },
+  { name: "Metas", href: "/dashboard/metas", icon: Target },
+  { name: "Usuários", href: "/dashboard/users", icon: Users },
+  { name: "Perfil", href: "/dashboard/profile", icon: User },
 ];
 
 interface ModernLayoutProps {
@@ -50,17 +53,17 @@ export default function ModernLayout({ children }: ModernLayoutProps) {
   React.useEffect(() => {
     const initSystemData = async () => {
       try {
-        console.log('Inicializando sistema...');
-        const { seedDatabase } = await import('@/utils/seed-data');
-        const { indexedDBStorage } = await import('@/storage/indexeddb');
-        const { useFinanceStore } = await import('@/store/finance-store');
-        
+        console.log("Inicializando sistema...");
+        const { seedDatabase } = await import("@/utils/seed-data");
+        const { indexedDBStorage } = await import("@/storage/indexeddb");
+        const { useFinanceStore } = await import("@/store/finance-store");
+
         await seedDatabase(indexedDBStorage);
         await useFinanceStore.getState().initializeApp();
-        
-        console.log('Sistema inicializado com sucesso!');
+
+        console.log("Sistema inicializado com sucesso!");
       } catch (error) {
-        console.error('Erro ao inicializar:', error);
+        console.error("Erro ao inicializar:", error);
       }
     };
 
@@ -91,9 +94,12 @@ export default function ModernLayout({ children }: ModernLayoutProps) {
       <div className="hidden lg:fixed lg:inset-y-0 lg:left-0 lg:z-50 lg:block lg:w-72 lg:overflow-y-auto lg:bg-card lg:shadow-xl">
         <div className="flex h-full flex-col">
           {/* Logo */}
-          <AnimatedContainer className="flex h-16 shrink-0 items-center px-6" delay={0.1}>
+          <AnimatedContainer
+            className="flex h-16 shrink-0 items-center px-6"
+            delay={0.1}
+          >
             <div className="flex items-center space-x-3">
-              <motion.div 
+              <motion.div
                 className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary"
                 whileHover={{ scale: 1.1, rotate: 5 }}
                 whileTap={{ scale: 0.9 }}
@@ -126,8 +132,8 @@ export default function ModernLayout({ children }: ModernLayoutProps) {
                       animate={isActive ? "active" : "idle"}
                       className={`group flex items-center px-3 py-2.5 text-sm font-medium rounded-lg transition-all ${
                         isActive
-                          ? 'bg-primary text-primary-foreground shadow-lg'
-                          : 'text-muted-foreground hover:text-foreground hover:bg-muted'
+                          ? "bg-primary text-primary-foreground shadow-lg"
+                          : "text-muted-foreground hover:text-foreground hover:bg-muted"
                       }`}
                       style={{
                         transitionDelay: `${index * 50}ms`,
@@ -139,7 +145,11 @@ export default function ModernLayout({ children }: ModernLayoutProps) {
                         <motion.div
                           layoutId="activeIndicator"
                           className="ml-auto h-2 w-2 rounded-full bg-primary-foreground"
-                          transition={{ type: "spring", stiffness: 500, damping: 30 }}
+                          transition={{
+                            type: "spring",
+                            stiffness: 500,
+                            damping: 30,
+                          }}
                         />
                       )}
                     </motion.div>
@@ -153,7 +163,7 @@ export default function ModernLayout({ children }: ModernLayoutProps) {
           <AnimatedContainer className="shrink-0 p-4" delay={0.4}>
             <div className="flex items-center justify-between p-3 bg-muted/50 rounded-lg">
               <div className="flex items-center min-w-0 flex-1">
-                <motion.div 
+                <motion.div
                   className="h-9 w-9 rounded-full bg-primary text-primary-foreground flex items-center justify-center text-sm font-medium"
                   whileHover={{ scale: 1.1 }}
                 >
@@ -204,9 +214,7 @@ export default function ModernLayout({ children }: ModernLayoutProps) {
                       className="h-5 w-5"
                     />
                   </div>
-                  <span className="text-xl font-bold">
-                    Fluxo Finance
-                  </span>
+                  <span className="text-xl font-bold">Fluxo Finance</span>
                 </div>
                 <Button
                   variant="ghost"
@@ -228,8 +236,8 @@ export default function ModernLayout({ children }: ModernLayoutProps) {
                         whileTap={{ scale: 0.98 }}
                         className={`group flex items-center px-3 py-2.5 text-sm font-medium rounded-lg transition-all ${
                           isActive
-                            ? 'bg-primary text-primary-foreground'
-                            : 'text-muted-foreground hover:text-foreground hover:bg-muted'
+                            ? "bg-primary text-primary-foreground"
+                            : "text-muted-foreground hover:text-foreground hover:bg-muted"
                         }`}
                         onClick={() => setSidebarOpen(false)}
                       >
@@ -266,7 +274,7 @@ export default function ModernLayout({ children }: ModernLayoutProps) {
           <div className="flex flex-1 gap-x-4 self-stretch lg:gap-x-6">
             {/* Search */}
             <div className="relative flex flex-1 items-center">
-              <motion.div 
+              <motion.div
                 className="relative w-full max-w-md"
                 whileFocus={{ scale: 1.02 }}
               >
@@ -283,7 +291,7 @@ export default function ModernLayout({ children }: ModernLayoutProps) {
             <div className="flex items-center gap-x-4 lg:gap-x-6">
               <Button variant="ghost" size="icon" className="relative">
                 <Bell className="h-5 w-5" />
-                <motion.span 
+                <motion.span
                   className="absolute -top-1 -right-1 h-4 w-4 rounded-full bg-destructive text-xs text-destructive-foreground flex items-center justify-center"
                   initial={{ scale: 0 }}
                   animate={{ scale: 1 }}
@@ -293,11 +301,17 @@ export default function ModernLayout({ children }: ModernLayoutProps) {
                 </motion.span>
               </Button>
 
+              {/* Seletor de Competência */}
+              <CompetenciaSelector />
+
               <ThemeToggle />
 
               {/* User menu */}
               <div className="hidden lg:block text-sm text-muted-foreground">
-                Olá, <span className="font-medium text-foreground">{user?.name}</span>
+                Olá,{" "}
+                <span className="font-medium text-foreground">
+                  {user?.name}
+                </span>
               </div>
             </div>
           </div>
@@ -306,9 +320,7 @@ export default function ModernLayout({ children }: ModernLayoutProps) {
         {/* Page Content */}
         <main className="flex-1">
           <AnimatedContainer className="py-8 px-4 sm:px-6 lg:px-8" delay={0.2}>
-            <div className="mx-auto max-w-7xl">
-              {children}
-            </div>
+            <div className="mx-auto max-w-7xl">{children}</div>
           </AnimatedContainer>
         </main>
       </div>

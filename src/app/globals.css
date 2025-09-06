@@ -515,3 +515,74 @@ html.dark {
   box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
   transform: translateY(-4px);
 }
+
+/* Color picker buttons */
+.color-btn-0 { background-color: #ef4444; }
+.color-btn-1 { background-color: #f97316; }
+.color-btn-2 { background-color: #f59e0b; }
+.color-btn-3 { background-color: #eab308; }
+.color-btn-4 { background-color: #84cc16; }
+.color-btn-5 { background-color: #22c55e; }
+.color-btn-6 { background-color: #10b981; }
+.color-btn-7 { background-color: #06b6d4; }
+.color-btn-8 { background-color: #0ea5e9; }
+.color-btn-9 { background-color: #3b82f6; }
+.color-btn-10 { background-color: #6366f1; }
+.color-btn-11 { background-color: #8b5cf6; }
+.color-btn-12 { background-color: #a855f7; }
+.color-btn-13 { background-color: #d946ef; }
+.color-btn-14 { background-color: #ec4899; }
+.color-btn-15 { background-color: #f43f5e; }
+
+/* Cores específicas para botões de seleção */
+.color-select-0 { background-color: #ef4444; }
+.color-select-1 { background-color: #f97316; }
+.color-select-2 { background-color: #f59e0b; }
+.color-select-3 { background-color: #eab308; }
+.color-select-4 { background-color: #84cc16; }
+.color-select-5 { background-color: #22c55e; }
+.color-select-6 { background-color: #10b981; }
+.color-select-7 { background-color: #06b6d4; }
+.color-select-8 { background-color: #0ea5e9; }
+.color-select-9 { background-color: #3b82f6; }
+.color-select-10 { background-color: #6366f1; }
+.color-select-11 { background-color: #8b5cf6; }
+.color-select-12 { background-color: #a855f7; }
+.color-select-13 { background-color: #d946ef; }
+.color-select-14 { background-color: #ec4899; }
+.color-select-15 { background-color: #f43f5e; }
+
+/* Classes personalizadas para CategoriaFormModal */
+.categoria-preview {
+  color: white;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.8);
+  background-color: var(--categoria-color, #6366f1);
+}
+
+.color-indicator {
+  display: inline-block;
+  width: 0.75rem;
+  height: 0.75rem;
+  border-radius: 9999px;
+  border: 1px solid rgba(0, 0, 0, 0.2);
+  margin-right: 0.25rem;
+  vertical-align: middle;
+  background-color: var(--categoria-color, #6366f1);
+}
+
+.check-icon-shadow {
+  filter: drop-shadow(0 0 2px rgba(0,0,0,0.8));
+}
+
+button[data-color] {
+  background-color: var(--categoria-color, #6366f1);
+}
+
+.categoria-button {
+  background-color: var(--categoria-color, #6366f1);
+}
+
+/* Ícone da categoria no card */
+.categoria-card-icon {
+  background-color: var(--categoria-color, #6366f1);
+}

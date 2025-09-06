@@ -4,7 +4,7 @@ import React from 'react';
 import { motion } from 'motion/react';
 import { useFinanceStore } from '@/store/finance-store';
 import { formatMesAnoAbrev, formatMesAno } from '@/utils/formatters';
-import { ChevronDown, AlertCircle } from 'lucide-react';
+import { ChevronDown, AlertCircle, ChevronLeft, ChevronRight, Calendar } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 
 export function CompetenciaSelector() {
@@ -12,30 +12,128 @@ export function CompetenciaSelector() {
     competencias, 
     competenciaAtiva, 
     setCompetenciaAtiva,
+    criarCompetencia,
     resumoAtivo 
   } = useFinanceStore();
 
   const [isOpen, setIsOpen] = React.useState(false);
+  const [isDark, setIsDark] = React.useState(false);
+
+  // Detectar tema atual
+  React.useEffect(() => {
+    const checkTheme = () => {
+      const htmlElement = document.documentElement;
+      setIsDark(htmlElement.classList.contains('dark'));
+    };
+
+    checkTheme();
+
+    // Observer para mudanças de tema
+    const observer = new MutationObserver(checkTheme);
+    observer.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ['class']
+    });
+
+    return () => observer.disconnect();
+  }, []);
+
+  const navegarMes = async (direcao: 'prev' | 'next') => {
+    if (!competenciaAtiva) return;
+
+    const novoMes = direcao === 'next' 
+      ? competenciaAtiva.mes === 12 ? 1 : competenciaAtiva.mes + 1
+      : competenciaAtiva.mes === 1 ? 12 : competenciaAtiva.mes - 1;
+    
+    const novoAno = direcao === 'next' && competenciaAtiva.mes === 12
+      ? competenciaAtiva.ano + 1
+      : direcao === 'prev' && competenciaAtiva.mes === 1
+      ? competenciaAtiva.ano - 1
+      : competenciaAtiva.ano;
+
+    // Verificar se a competência já existe
+    const competenciaExistente = competencias.find(c => c.mes === novoMes && c.ano === novoAno);
+    
+    if (competenciaExistente) {
+      setCompetenciaAtiva(competenciaExistente);
+    } else {
+      // Criar nova competência
+      try {
+        const novaCompetencia = await criarCompetencia({
+          mes: novoMes,
+          ano: novoAno,
+          statusFechamento: 'em-andamento'
+        });
+        if (novaCompetencia) {
+          setCompetenciaAtiva(novaCompetencia);
+        }
+      } catch (error) {
+        console.error('Erro ao criar nova competência:', error);
+      }
+    }
+  };
+
+  const criarNovaCompetencia = async () => {
+    const hoje = new Date();
+    const mes = hoje.getMonth() + 1;
+    const ano = hoje.getFullYear();
+    
+    // Verificar se já existe
+    const competenciaExistente = competencias.find(c => c.mes === mes && c.ano === ano);
+    
+    if (competenciaExistente) {
+      setCompetenciaAtiva(competenciaExistente);
+    } else {
+      try {
+        const novaCompetencia = await criarCompetencia({ 
+          mes, 
+          ano,
+          statusFechamento: 'em-andamento'
+        });
+        if (novaCompetencia) {
+          setCompetenciaAtiva(novaCompetencia);
+        }
+      } catch (error) {
+        console.error('Erro ao criar nova competência:', error);
+      }
+    }
+    
+    setIsOpen(false);
+  };
 
   if (!competenciaAtiva || competencias.length === 0) {
     return null;
   }
 
   return (
-    <div className="relative">
+    <div className="flex items-center space-x-2">
+      {/* Botão para mês anterior */}
       <Button
-        variant="outline"
-        onClick={() => setIsOpen(!isOpen)}
-        className="min-w-[120px] justify-between"
+        variant="ghost"
+        size="sm"
+        onClick={() => navegarMes('prev')}
+        className="p-2 h-8 w-8"
+        title="Mês anterior"
       >
-        <div className="flex items-center space-x-2">
-          <span>{formatMesAnoAbrev(competenciaAtiva.mes, competenciaAtiva.ano)}</span>
-          {resumoAtivo && resumoAtivo.totalPendencias > 0 && (
-            <AlertCircle className="h-3 w-3 text-warning" />
-          )}
-        </div>
-        <ChevronDown className="h-4 w-4 ml-2" />
+        <ChevronLeft className="h-4 w-4" />
       </Button>
+
+      {/* Seletor principal */}
+      <div className="relative">
+        <Button
+          variant="outline"
+          onClick={() => setIsOpen(!isOpen)}
+          className="min-w-[120px] justify-between"
+        >
+          <div className="flex items-center space-x-2">
+            <Calendar className="h-4 w-4" />
+            <span>{formatMesAnoAbrev(competenciaAtiva.mes, competenciaAtiva.ano)}</span>
+            {resumoAtivo && resumoAtivo.totalPendencias > 0 && (
+              <AlertCircle className="h-3 w-3 text-warning" />
+            )}
+          </div>
+          <ChevronDown className="h-4 w-4 ml-2" />
+        </Button>
 
       {isOpen && (
         <>
@@ -50,7 +148,12 @@ export function CompetenciaSelector() {
             initial={{ opacity: 0, y: -10 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -10 }}
-            className="absolute right-0 z-50 mt-2 w-64 bg-popover border rounded-md shadow-lg"
+            className="absolute right-0 z-50 mt-2 w-64 border rounded-md shadow-lg backdrop-blur-sm"
+            style={{
+              backgroundColor: isDark ? '#1a1d24f8' : '#fffffff4',
+              color: isDark ? '#e4e6eb' : '#111827',
+              backdropFilter: 'blur(12px)'
+            }}
           >
             <div className="p-2">
               <div className="text-xs font-medium text-muted-foreground mb-2 px-2">
@@ -70,7 +173,6 @@ export function CompetenciaSelector() {
                     return (
                       <motion.button
                         key={competencia.id}
-                        whileHover={{ backgroundColor: 'hsl(var(--accent))' }}
                         whileTap={{ scale: 0.98 }}
                         onClick={() => {
                           setCompetenciaAtiva(competencia);
@@ -107,15 +209,12 @@ export function CompetenciaSelector() {
                   })}
               </div>
               
-              <div className="border-t pt-2 mt-2">
+              <div className="border-t border-border pt-2 mt-2">
                 <Button
                   variant="ghost"
                   size="sm"
                   className="w-full justify-start text-xs"
-                  onClick={() => {
-                    // TODO: Implementar criação de nova competência
-                    setIsOpen(false);
-                  }}
+                  onClick={criarNovaCompetencia}
                 >
                   + Nova Competência
                 </Button>
@@ -124,6 +223,18 @@ export function CompetenciaSelector() {
           </motion.div>
         </>
       )}
+      </div>
+
+      {/* Botão para próximo mês */}
+      <Button
+        variant="ghost"
+        size="sm"
+        onClick={() => navegarMes('next')}
+        className="p-2 h-8 w-8"
+        title="Próximo mês"
+      >
+        <ChevronRight className="h-4 w-4" />
+      </Button>
     </div>
   );
 }
